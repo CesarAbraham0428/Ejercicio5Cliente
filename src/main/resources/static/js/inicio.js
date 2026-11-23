@@ -121,14 +121,14 @@ function actualizarProyecto(idProyecto){
 function asignarFondo(){
 	console.log(document.getElementById("fondo").value);
 	if(document.getElementById("fondo").value == ""){
-		document.getElementById("fondo").value = "/Images/blanco.png"; 
+		document.getElementById("fondo").value = "/Images/blanco.webp"; 
 	}   
 }
 
 function asignarFondoEditar(){
 	console.log(document.getElementById("editarFondo").value);
 	if(document.getElementById("editarFondo").value == ""){
-		document.getElementById("editarFondo").value = "/Images/blanco.png";
+		document.getElementById("editarFondo").value = "/Images/blanco.webp";
 	}
 }
 
