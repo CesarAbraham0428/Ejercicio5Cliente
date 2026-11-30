@@ -9,6 +9,8 @@ RUN mvn -q package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 RUN useradd -r app
+# Agente OpenTelemetry (trazas). Queda inactivo hasta que el compose de monitoreo lo agrega a JAVA_TOOL_OPTIONS.
+ADD --chmod=644 https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.10.0/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
 USER app
 COPY --from=build /app/target/*.jar app.jar
 # El plan gratuito de Render tiene 512 MB: limita el heap y usa el GC mas ligero.
