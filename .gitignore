@@ -22,3 +22,7 @@ Thumbs.db
 *.log
 .env
 reportes/
+
+# Estado de Terraform suelto (el real vive en S3, repo de infraestructura)
+*.tfstate
+*.tfstate.*
