@@ -1,4 +1,4 @@
-# Imagen de produccion (Render y docker compose). Maven + Spring Boot, Java 21.
+# Imagen de produccion (docker compose en AWS). Maven + Spring Boot, Java 21.
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
 COPY pom.xml .
@@ -13,6 +13,6 @@ RUN useradd -r app
 ADD --chmod=644 https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.10.0/opentelemetry-javaagent.jar /app/opentelemetry-javaagent.jar
 USER app
 COPY --from=build /app/target/*.jar app.jar
-# El plan gratuito de Render tiene 512 MB: limita el heap y usa el GC mas ligero.
+# Limita el heap al 70 % de la RAM del contenedor y usa el GC mas ligero.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC"
 ENTRYPOINT ["java", "-jar", "app.jar"]
