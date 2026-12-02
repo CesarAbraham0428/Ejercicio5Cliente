@@ -1,5 +1,4 @@
 # CI del Cliente: compilar -> pruebas + cobertura -> SonarCloud, Semgrep (SAST) -> imagen Docker.
-# Las pruebas E2E con Playwright (package.json) necesitan la app y la API corriendo, por eso no van aqui.
 # Las imagenes no se publican; el despliegue lo hace Terraform + docker compose (repo ejercicio5Infraestructura).
 name: CI
 
@@ -13,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  # Cobertura minima de instrucciones (JaCoCo). Medido hoy: 100 %. Bajarlo aqui si hiciera falta.
+  # Cobertura minima de instrucciones (JaCoCo).
   MIN_COVERAGE: "100"
 
 jobs:
