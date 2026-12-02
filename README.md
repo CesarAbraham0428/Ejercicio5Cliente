@@ -34,7 +34,7 @@ El reporte HTML se genera en `target/site/jacoco/index.html`. En el CI se sube c
 
 ![Reporte JaCoCo del frontend](docs/img/jacoco-frontend.png)
 
-Cobertura del 100% en instrucciones (937), líneas (275) y métodos (96); el código no tiene ramas.
+Cobertura del 100% en instrucciones (946 en la última medición local; la captura, del 6 de noviembre, muestra 937), líneas (275) y métodos (96); el código no tiene ramas.
 
 ## Análisis de calidad (SonarQube Cloud)
 
@@ -52,6 +52,15 @@ El CI ejecuta Semgrep (SAST, reglas `p/java`, `p/javascript` y `p/owasp-top-ten`
 
 En el CI aparecieron además 7 hallazgos: 6 por acciones de GitHub referenciadas por etiqueta (ahora fijadas a *commit SHA*) y 1 por Actuator (`health,prometheus`), justificado con `nosemgrep` porque va en un puerto aparte (8092) que no se publica ni se abre en el firewall.
 
+## Observabilidad
+
+- **Métricas:** Actuator + Micrometer exponen `health` y `prometheus` en el puerto aparte **8092** (no se publica ni se abre en el firewall); Prometheus las consulta cada 15 s.
+- **Trazas:** la imagen incluye el agente OpenTelemetry (`/app/opentelemetry-javaagent.jar`, servicio `cliente`), inactivo hasta que `docker-compose.monitoring.yml` (repo de infraestructura) lo agrega a `JAVA_TOOL_OPTIONS`. Una petición que llega a la API (por ejemplo `POST /consultarProyectos`) produce una traza con spans de `cliente` y `api`; las pantallas que no llaman a la API solo tienen el span del Cliente. Las trazas pasan por Alloy, que descarta `/actuator/*`, y llegan a Tempo.
+- **Logs:** salida estándar → Alloy → Loki; con el agente activo cada línea lleva `trace_id=<id>`. El Cliente escribe poco después de arrancar.
+- **Errores:** si la API no responde, `POST /consultarProyectos` devuelve 500 (la excepción de `RestTemplate` no se captura); eso es lo que alimenta la alerta de errores 5xx.
+
+Dónde verlo en Grafana: README del repo de infraestructura.
+
 ## CI/CD (GitHub Actions)
 
 Workflow en [`.github/workflows/ci.yml`](.github/workflows/ci.yml); se ejecuta en cada `push` a `main`, en pull requests y a mano. Las pruebas E2E con Playwright (`package.json`) necesitan la app y la API corriendo, por eso no van en el CI.
@@ -61,11 +70,11 @@ Workflow en [`.github/workflows/ci.yml`](.github/workflows/ci.yml); se ejecuta e
 | `build-test` | `mvn verify` (Surefire + JaCoCo), verificación de cobertura mínima y análisis SonarQube Cloud con *quality gate* |
 | `semgrep` | Escaneo SAST con Semgrep |
 | `docker` | Construye la imagen (solo si pasan los dos anteriores) |
-| `desplegar` | Solo en `main` y con los tres anteriores en verde: avisa al repo de infraestructura (`repository_dispatch`) para que ejecute el workflow **Desplegar** (`terraform apply` + prueba de carga con k6) |
+| `desplegar` | Solo en `main` y con los tres anteriores en verde: avisa al repo de infraestructura (`repository_dispatch`) para que ejecute el workflow **Desplegar** (`terraform apply`, actualización del Cliente por AWS SSM y prueba de carga con k6) |
 
 Secretos necesarios en este repositorio (Settings → Secrets and variables → Actions):
 
 - `SONAR_TOKEN`: token de SonarQube Cloud (sin él, el análisis se omite con un aviso). Las variables opcionales `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY` van en la pestaña *Variables*.
 - `INFRA_DISPATCH_TOKEN`: token de grano fino con permiso *Contents: write* sobre `ejercicio5Infraestructura` (sin él, el job `desplegar` solo muestra una advertencia).
 
-Cada despliegue disparado desde aquí reemplaza la instancia de AWS para bajar el código nuevo; los datos de la base de datos persisten en un disco aparte.
+Cada despliegue disparado desde aquí actualiza **solo el Cliente** en la misma instancia de AWS (por AWS SSM: `git pull`, `docker build` y `docker compose up -d --no-deps cliente`), sin reemplazarla: Grafana sigue disponible y la API no se reinicia; los datos de la base de datos persisten en un disco aparte. Las acciones del workflow están en versiones con Node 24, fijadas por SHA.
